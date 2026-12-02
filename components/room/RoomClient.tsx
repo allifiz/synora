@@ -99,6 +99,10 @@ export default function RoomClient({ initialRoom, initialQueue }: RoomClientProp
   const [activeGameType, setActiveGameType] = useState<'minesweeper' | 'sudoku'>('minesweeper');
   const [openAddSongSignal, setOpenAddSongSignal] = useState(0);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [showAdminLogin, setShowAdminLogin] = useState(false);
+  const [adminPassword, setAdminPassword] = useState('');
+  const [adminError, setAdminError] = useState('');
+  const [adminLoading, setAdminLoading] = useState(false);
   const [userTimezone] = useState(() => detectTimezone());
 
   // Shared refs
@@ -144,7 +148,7 @@ export default function RoomClient({ initialRoom, initialQueue }: RoomClientProp
 
   // ── Identity (uses broadcastRef so it can run before useRoomSync) ─────────
   const {
-    currentUser, setCurrentUser, currentUserRef, myRole, myRoleRef,
+    currentUser, setCurrentUser, currentUserRef, myRole, myRoleRef, setIsAdmin,
     handleUsernameChange, renameSelf,
   } = useIdentity({
     initialRoom, room, setRoom,
@@ -358,24 +362,33 @@ export default function RoomClient({ initialRoom, initialQueue }: RoomClientProp
   } = useDiscovery({ userTimezone });
 
   // ── Role + privacy callbacks ──────────────────────────────────────────────
+  const saveAdminSetting = useCallback(async (setting: string, value: unknown) => {
+    const response = await fetch(`/api/rooms/${initialRoom.slug}/admin`, {
+      method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ setting, value }),
+    });
+    if (!response.ok) throw new Error('Admin session expired or setting could not be saved.');
+  }, [initialRoom.slug]);
+
   const updateUserRole = useCallback(async (userId: string, newRole: UserRole) => {
+    if (newRole === 'admin') return;
+    await saveAdminSetting('user_role', { user_id: userId, role: newRole });
     const updatedRoles = { ...(room.user_roles || {}), [userId]: newRole };
     setRoom((prev) => ({ ...prev, user_roles: updatedRoles }));
-    await supabase.from('rooms').update({ user_roles: updatedRoles }).eq('id', room.id);
     broadcast('role_update', { default_role: room.default_role, user_roles: updatedRoles });
-  }, [room.id, room.user_roles, room.default_role, broadcast]);
+  }, [room.user_roles, room.default_role, broadcast, saveAdminSetting]);
 
   const updateDefaultRole = useCallback(async (newRole: UserRole) => {
+    await saveAdminSetting('default_role', newRole);
     setRoom((prev) => ({ ...prev, default_role: newRole }));
-    await supabase.from('rooms').update({ default_role: newRole }).eq('id', room.id);
     broadcast('role_update', { default_role: newRole, user_roles: room.user_roles });
-  }, [room.id, room.user_roles, broadcast]);
+  }, [room.user_roles, broadcast, saveAdminSetting]);
 
   const updatePrivacy = useCallback(async (isPrivate: boolean) => {
+    await saveAdminSetting('privacy', !isPrivate);
     setRoom((prev) => ({ ...prev, is_public: !isPrivate }));
-    await supabase.from('rooms').update({ is_public: !isPrivate }).eq('id', room.id);
     broadcast('role_update', { default_role: room.default_role, user_roles: room.user_roles });
-  }, [room.id, room.default_role, room.user_roles, broadcast]);
+  }, [room.default_role, room.user_roles, broadcast, saveAdminSetting]);
 
   // ── Time source election ──────────────────────────────────────────────────
   useEffect(() => {
@@ -569,6 +582,44 @@ export default function RoomClient({ initialRoom, initialQueue }: RoomClientProp
           }}
         >
           <Header onLeave={leave} onOpenSettings={() => setShowSettings(true)} canOpenSettings={myRole === 'admin'} />
+          <div style={{ position: 'absolute', top: isMobile ? 72 : 80, right: isMobile ? 14 : 24, zIndex: 30 }}>
+            {myRole === 'admin' ? (
+              <button type="button" className="btn" onClick={async () => {
+                await fetch(`/api/rooms/${initialRoom.slug}/admin`, { method: 'DELETE' });
+                setIsAdmin(false);
+                setShowSettings(false);
+              }}>Log out admin</button>
+            ) : (
+              <button type="button" className="btn" onClick={() => setShowAdminLogin(true)}>Admin login</button>
+            )}
+          </div>
+
+          {showAdminLogin && (
+            <Modal title="Admin login" onClose={() => setShowAdminLogin(false)}>
+              <form onSubmit={async (event) => {
+                event.preventDefault(); setAdminLoading(true); setAdminError('');
+                try {
+                  const response = await fetch(`/api/rooms/${initialRoom.slug}/admin`, {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: adminPassword }),
+                  });
+                  const result = await response.json();
+                  if (!response.ok) throw new Error(result.error || 'Could not log in.');
+                  setIsAdmin(true); setShowAdminLogin(false); setAdminPassword('');
+                } catch (error) { setAdminError(error instanceof Error ? error.message : 'Could not log in.'); }
+                finally { setAdminLoading(false); }
+              }} style={{ padding: 20 }}>
+                <p>Enter the password set when this room was created. This browser will remember you for 90 days.</p>
+                <input className="field" type="password" autoComplete="current-password" required
+                  value={adminPassword} onChange={(event) => setAdminPassword(event.target.value)}
+                  placeholder="Room admin password" style={{ width: '100%' }} />
+                {adminError && <p role="alert">{adminError}</p>}
+                <button type="submit" className="btn btn-accent" disabled={adminLoading} style={{ marginTop: 12 }}>
+                  {adminLoading ? 'Checking…' : 'Log in as admin'}
+                </button>
+              </form>
+            </Modal>
+          )}
 
           {!isMobile ? (
             <div

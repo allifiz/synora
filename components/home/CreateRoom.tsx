@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { getOrCreateUser } from '@/lib/names';
@@ -14,25 +14,25 @@ const slugify = (text: string) =>
 
 export default function CreateRoom() {
   const [roomName, setRoomName] = useState('');
+  const [password, setPassword] = useState('');
   const [listPublicly, setListPublicly] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   // null = not checked yet, true = a room with this link already exists
-  const [taken, setTaken] = useState<boolean | null>(null);
-  const [host, setHost] = useState('localhost:3000');
+  const [availability, setAvailability] = useState<{ slug: string; taken: boolean } | null>(null);
   const router = useRouter();
 
   const slug = slugify(roomName);
-
-  useEffect(() => { setHost(window.location.host); }, []);
+  const taken = availability?.slug === slug ? availability.taken : null;
+  const host = useSyncExternalStore(() => () => {}, () => window.location.host, () => 'localhost:3000');
 
   // Tell people before they submit that the link is someone else's room.
   useEffect(() => {
-    if (!slug) { setTaken(null); return; }
+    if (!slug) return;
     let cancelled = false;
     const t = setTimeout(async () => {
       const { data } = await supabase.from('rooms').select('slug').eq('slug', slug).maybeSingle();
-      if (!cancelled) setTaken(!!data);
+      if (!cancelled) setAvailability({ slug, taken: !!data });
     }, 350);
     return () => { cancelled = true; clearTimeout(t); };
   }, [slug]);
@@ -54,25 +54,16 @@ export default function CreateRoom() {
     }
 
     try {
-      const { data: existing } = await supabase
-        .from('rooms').select('slug').eq('slug', slug).maybeSingle();
-      if (existing) { router.push(`/${slug}`); return; }
-
-      const { error: insertError } = await supabase.from('rooms').insert({
-        slug,
-        name: trimmed,
-        created_by: user.username,
-        is_playing: false,
-        current_song_index: 0,
-        is_public: listPublicly,
-        default_role: 'dj',
-        user_roles: { [user.user_id]: 'admin' },
-        auto_suggest: true,
+      if (taken) { router.push(`/${slug}`); return; }
+      const response = await fetch('/api/rooms', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ slug, name: trimmed, username: user.username, isPublic: listPublicly, password }),
       });
-
-      if (insertError) {
-        if (insertError.code === '23505') { router.push(`/${slug}`); return; }
-        throw insertError;
+      if (!response.ok) {
+        const result = await response.json();
+        setError(result.error || 'Could not create room.');
+        setLoading(false);
+        return;
       }
       router.push(`/${slug}`);
     } catch (err) {
@@ -90,7 +81,7 @@ export default function CreateRoom() {
         Start a room
       </h2>
       <p style={{ fontSize: 14, color: 'var(--ink-soft)', margin: '0 0 16px' }}>
-        Name it, share the link, and you&apos;re the admin.
+        Name it, set an admin password, and share the link. Listeners don&apos;t need to log in.
       </p>
 
       <div className="flex flex-wrap gap-3" style={{ maxWidth: 680 }}>
@@ -112,12 +103,23 @@ export default function CreateRoom() {
         <button
           type="submit"
           className="btn btn-accent"
-          disabled={loading || !roomName.trim()}
+          disabled={loading || !roomName.trim() || (!joining && password.length < 8)}
           style={{ fontSize: 16, padding: '13px 24px' }}
         >
           {loading ? 'Opening…' : joining ? 'Join this room' : 'Create room'}
         </button>
       </div>
+
+      {!joining && (
+        <label style={{ display: 'block', marginTop: 12, fontSize: 13, fontWeight: 700 }}>
+          Admin password (8+ characters)
+          <input type="password" className="field" value={password} minLength={8} maxLength={256}
+            onChange={(e) => setPassword(e.target.value)} autoComplete="new-password"
+            placeholder="Save this to manage the room on another device"
+            style={{ display: 'block', width: '100%', marginTop: 6 }} disabled={loading} />
+          <span style={{ fontWeight: 400, color: 'var(--ink-dim)' }}>This browser remembers you for 90 days. Keep your password for other devices.</span>
+        </label>
+      )}
 
       <div id="room-link-preview" aria-live="polite" style={{ minHeight: 20, marginTop: 10 }}>
         {roomName && !error && slug && (

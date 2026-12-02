@@ -67,53 +67,13 @@ export default async function RoomPage({
   }
 
   // Fetch room data server-side
-  let { data: room } = await supabase
+  const { data: room } = await supabase
     .from('rooms')
     .select('*')
     .eq('slug', slug)
     .single();
 
-  // If room doesn't exist (e.g. deleted by inactivity cron), auto-create it
-  // so bookmarked/shared URLs never 404.
-  if (!room) {
-    // Derive a display name from the slug: "my-cool-room" → "My Cool Room"
-    const name = slug
-      .replace(/-/g, ' ')
-      .replace(/\b\w/g, (c) => c.toUpperCase());
-
-    // Note (?r=admin is handled in useIdentity): user identity (localStorage) is not available on the server.
-    // Admin role assignment happens client-side via the ?r=admin URL param
-    // or when the first user joins.
-    const { data: created } = await supabase
-      .from('rooms')
-      .insert({
-        slug,
-        name,
-        created_by: 'system',
-        is_playing: false,
-        current_song_index: 0,
-        is_public: true,
-        default_role: 'dj',
-        user_roles: {},
-      })
-      .select()
-      .single();
-
-    // Handle race condition: another request may have created it between
-    // our SELECT and INSERT. If INSERT fails due to unique constraint, re-fetch.
-    if (!created) {
-      const { data: reFetched } = await supabase
-        .from('rooms')
-        .select('*')
-        .eq('slug', slug)
-        .single();
-      room = reFetched;
-    } else {
-      room = created;
-    }
-  }
-
-  // Final safety net — should never happen but prevents runtime crash
+  // Rooms can only be created with an admin credential.
   if (!room) {
     notFound();
   }

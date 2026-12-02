@@ -31,6 +31,12 @@ endpoints never remove rooms. The chat, queue and room rows persist between days
 Supabase free projects may still pause under their own inactivity policy; the
 cron is intended to keep the project active while the site remains deployed.
 
+Apply `20261202000001_room_admin_credentials.sql` before deploying the admin
+password UI. New rooms require an admin password; the creator's browser keeps a
+revocable session for 90 days. Anyone with the password can log in as admin on
+another device. Existing rooms are preserved, but need a separately verified
+owner migration before their admins can log in with a password.
+
 ## Browser extension
 
 The extension points to the owned `jamroom-dropatrack-syren1.vercel.app`
