@@ -60,12 +60,18 @@ export default function Player({
 
   useEffect(() => {
     if (!isSpeaker || !room.is_playing || !playerReady || !currentSong) return;
+    let lastTime = playerRef.current?.getCurrentTime() ?? 0;
+    let stalledTicks = 0;
     const timer = setInterval(() => {
       try {
-        const state = playerRef.current?.getPlayerState();
+        const player = playerRef.current;
+        const state = player?.getPlayerState();
+        const time = player?.getCurrentTime() ?? 0;
+        stalledTicks = time > lastTime + 0.2 ? 0 : stalledTicks + 1;
+        lastTime = time;
         // YouTube states: -1 unstarted, 0 ended, 1 playing, 2 paused,
-        // 3 buffering, 5 cued. An explicit click can unlock blocked autoplay.
-        setPlaybackNeedsGesture(state === -1 || state === 0 || state === 2 || state === 5);
+        // 3 buffering, 5 cued. Offer a manual retry if playback stays stalled.
+        setPlaybackNeedsGesture(stalledTicks >= 3 && (state === -1 || state === 0 || state === 2 || state === 3 || state === 5));
       } catch { /* Player may still be loading. */ }
     }, 1500);
     return () => clearInterval(timer);
@@ -146,7 +152,7 @@ export default function Player({
                 setPlaybackNeedsGesture(false);
               } catch { /* Keep the button available for another click. */ }
             }} style={{ position: 'absolute', left: '50%', bottom: 18, transform: 'translateX(-50%)', zIndex: 13, whiteSpace: 'nowrap' }}>
-              ▶ Tap to start audio
+              ▶ Tap to play / retry
             </button>
           )}
 
