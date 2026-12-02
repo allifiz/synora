@@ -1,5 +1,5 @@
-const API_BASE = 'https://dropatrack.vercel.app';
-const DROPATRACK_PATTERN = /https?:\/\/(localhost:3000|dropatrack\.vercel\.app)\//;
+const API_BASE = 'https://jamroom-dropatrack-syren1.vercel.app';
+const DROPATRACK_PATTERN = /https?:\/\/(localhost:3000|jamroom-dropatrack-syren1\.vercel\.app)\//;
 const YOUTUBE_PAGE_PATTERN = /^https?:\/\/(www\.)?(youtube\.com|music\.youtube\.com)\//;
 // Match watch pages on both YT/YTM AND browse pages on YTM (playlist, album)
 const YOUTUBE_WATCH_PATTERN = /^https?:\/\/(www\.)?(youtube\.com\/watch|music\.youtube\.com\/(watch|playlist|browse))/;
@@ -201,7 +201,7 @@ function render(roomTabs, isYTM = false) {
     html += `
       <div class="no-rooms">
         No DropATrack rooms open.<br>
-        Open a room at <a href="${API_BASE}" target="_blank" style="color:#22c55e">dropatrack.vercel.app</a> first.
+        Open a room at <a href="${API_BASE}" target="_blank" style="color:#22c55e">jamroom-dropatrack-syren1.vercel.app</a> first.
       </div>
     `;
   }
@@ -411,7 +411,7 @@ function renderSpotify(roomTabs, spotifyInfo) {
     html += `
       <div class="no-rooms">
         No DropATrack rooms open.<br>
-        Open a room at <a href="${API_BASE}" target="_blank" style="color:#1ed760">dropatrack.vercel.app</a> first.
+        Open a room at <a href="${API_BASE}" target="_blank" style="color:#1ed760">jamroom-dropatrack-syren1.vercel.app</a> first.
       </div>
     `;
   }

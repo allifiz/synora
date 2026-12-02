@@ -8,7 +8,7 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
-const REFERER = 'https://dropatrack.vercel.app';
+const REFERER = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
 
 interface QueuePositionRow {
   position: number | null;

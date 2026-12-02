@@ -2,7 +2,7 @@
 // Injects DropATrack buttons into the queue panel + playlist/album shelves
 
 (() => {
-  const API_BASE = 'https://dropatrack.vercel.app';
+  const API_BASE = 'https://jamroom-dropatrack-syren1.vercel.app';
   const BANNER_ID = 'dropatrack-banner';
   const ITEM_BTN_CLASS = 'dropatrack-item-btn';
   const ACTION_BTN_ID = 'dropatrack-action-btn';

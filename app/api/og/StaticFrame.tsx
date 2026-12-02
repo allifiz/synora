@@ -108,7 +108,7 @@ export function StaticFrame() {
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: 12, background: PANEL, border: `3px solid ${OUTLINE}`, borderRadius: 40, boxShadow: `5px 5px 0 ${SHADOW}`, padding: '12px 18px 12px 14px' }}>
             <div style={{ width: 32, height: 32, flexShrink: 0, borderRadius: '50%', background: VIOLET, border: `2.5px solid ${OUTLINE}`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: '#140f1f', fontWeight: 700 }}>∞</div>
             <div style={{ fontFamily: 'monospace', fontSize: 17, fontWeight: 700, color: INK_SOFT, display: 'flex' }}>
-              <span style={{ color: INK_DIM }}>dropatrack.vercel.app</span>
+              <span style={{ color: INK_DIM }}>jamroom-dropatrack-syren1.vercel.app</span>
             </div>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontFamily: 'Bungee, system-ui', fontSize: 17, background: CORAL, color: '#140f1f', border: `3px solid ${OUTLINE}`, boxShadow: `5px 5px 0 ${SHADOW}`, borderRadius: 16, padding: '14px 22px' }}>

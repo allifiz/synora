@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { parseISO8601Duration } from '@/lib/youtube';
 import { getYouTubeApiKey, recordApiSuccess, recordApiError } from '@/lib/keys/youtubeKeyRotation';
 
-const REFERER = 'https://dropatrack.vercel.app';
+const REFERER = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000';
 
 interface SpotifyTrackInput {
   title: string;

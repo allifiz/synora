@@ -18,7 +18,7 @@
     "*://youtube.com/*",
     "*://music.youtube.com/*",
     "*://open.spotify.com/*",
-    "https://dropatrack.vercel.app/*",
+    "https://jamroom-dropatrack-syren1.vercel.app/*",
     "http://localhost:3000/*"
   ],
   "background": {

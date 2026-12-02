@@ -2,7 +2,7 @@
 // Injects DropATrack "+" buttons next to each track in playlists/albums
 
 (() => {
-  const API_BASE_PROD = 'https://dropatrack.vercel.app';
+  const API_BASE_PROD = 'https://jamroom-dropatrack-syren1.vercel.app';
   // Use dev server if extension was loaded from localhost context, otherwise prod
   // Toggle this to 'API_BASE_DEV' for local testing, 'API_BASE_PROD' for production
   const API_BASE = API_BASE_PROD;

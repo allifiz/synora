@@ -2,7 +2,7 @@
 
 A collaborative real-time music player.
 
-🚀 **Live App:** [https://dropatrack.vercel.app/](https://dropatrack.vercel.app/)
+🚀 **Live App:** [https://jamroom-dropatrack-syren1.vercel.app/](https://jamroom-dropatrack-syren1.vercel.app/)
 
 ## Getting Started
 

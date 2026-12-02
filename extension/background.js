@@ -1,7 +1,7 @@
 // Background service worker — watches for DropATrack room tabs
 // and auto-updates chrome.storage so the content script can react
 
-const DROPATRACK_PATTERN = /https?:\/\/(dropatrack\.vercel\.app)\//;
+const DROPATRACK_PATTERN = /https?:\/\/(jamroom-dropatrack-syren1\.vercel\.app)\//;
 
 async function scanAndUpdateRooms() {
     try {

@@ -19,7 +19,7 @@ export default function CreateRoom() {
   const [error, setError] = useState('');
   // null = not checked yet, true = a room with this link already exists
   const [taken, setTaken] = useState<boolean | null>(null);
-  const [host, setHost] = useState('dropatrack.vercel.app');
+  const [host, setHost] = useState('localhost:3000');
   const router = useRouter();
 
   const slug = slugify(roomName);
