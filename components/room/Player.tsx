@@ -3,7 +3,7 @@
 import Scrubber from './ui/Scrubber';
 import Icon from './ui/Icon';
 import VinylRecord from './ui/VinylRecord';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRoom } from './RoomContext';
 import { usePlaybackTime } from './hooks/playbackTimeStore';
 import { activeSpeakerNames } from '@/lib/playbackSync';
@@ -56,6 +56,20 @@ export default function Player({
 }: PlayerProps) {
   const { room, currentSong, canPlayPause, canSeek, canVolume, canAddSongs, duration, users, currentUser } = useRoom();
   const [confirmSecondSpeaker, setConfirmSecondSpeaker] = useState(false);
+  const [playbackNeedsGesture, setPlaybackNeedsGesture] = useState(false);
+
+  useEffect(() => {
+    if (!isSpeaker || !room.is_playing || !playerReady || !currentSong) return;
+    const timer = setInterval(() => {
+      try {
+        const state = playerRef.current?.getPlayerState();
+        // YouTube states: -1 unstarted, 0 ended, 1 playing, 2 paused,
+        // 3 buffering, 5 cued. An explicit click can unlock blocked autoplay.
+        setPlaybackNeedsGesture(state === -1 || state === 0 || state === 2 || state === 5);
+      } catch { /* Player may still be loading. */ }
+    }, 1500);
+    return () => clearInterval(timer);
+  }, [isSpeaker, room.is_playing, playerReady, currentSong, playerRef]);
 
   // Who is actually making sound. Our own device uses local state (presence lags a beat).
   const myId = currentUser?.user_id;
@@ -120,6 +134,21 @@ export default function Player({
         <div ref={playerContainerRef} style={{ position: 'absolute', inset: 0 }}>
           {/* iframe always mounted for sync — hidden in remote mode */}
           <div id="yt-player" style={{ width: '100%', height: '100%', visibility: isSpeaker ? 'visible' : 'hidden' }} />
+
+          {isSpeaker && room.is_playing && playbackNeedsGesture && (
+            <button type="button" className="btn btn-accent" onClick={() => {
+              try {
+                const player = playerRef.current;
+                if (!player) return;
+                if (player.getPlayerState() === 0) player.seekTo(0, true);
+                player.unMute();
+                player.playVideo();
+                setPlaybackNeedsGesture(false);
+              } catch { /* Keep the button available for another click. */ }
+            }} style={{ position: 'absolute', left: '50%', bottom: 18, transform: 'translateX(-50%)', zIndex: 13, whiteSpace: 'nowrap' }}>
+              ▶ Tap to start audio
+            </button>
+          )}
 
           {/* remote mode: half-visible vinyl — center sits at bottom edge */}
           {!isSpeaker && (
