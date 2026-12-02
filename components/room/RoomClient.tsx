@@ -333,7 +333,7 @@ export default function RoomClient({ initialRoom, initialQueue }: RoomClientProp
   useEffect(() => { handleNextRef.current = handleNext; }, [handleNext]);
 
   // ── Time-level playback sync ──────────────────────────────────────────────
-  usePlaybackSync({ room, roomRef, isSpeaker, playerRef, playerReadyRef, isSourceRef, anchorRef });
+  usePlaybackSync({ room, roomRef, isSpeaker, hasSpeaker: isSpeaker || users.some((user) => user.is_speaker), playerRef, playerReadyRef, isSourceRef, anchorRef });
 
   // ── Auto-suggestion ───────────────────────────────────────────────────────
   useAutoSuggest({ room, queue, roomRef, queueRef, isSourceRef });

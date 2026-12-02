@@ -13,6 +13,7 @@ interface UsePlaybackSyncProps {
   room: Room;
   roomRef: React.RefObject<Room>;
   isSpeaker: boolean;
+  hasSpeaker: boolean;
   playerRef: React.RefObject<YTPlayer | null>;
   playerReadyRef: React.RefObject<boolean>;
   isSourceRef: React.RefObject<boolean>;
@@ -23,6 +24,7 @@ export function usePlaybackSync({
   room,
   roomRef,
   isSpeaker,
+  hasSpeaker,
   playerRef,
   playerReadyRef,
   isSourceRef,
@@ -37,14 +39,14 @@ export function usePlaybackSync({
       isPlaying: room.is_playing,
     };
     // Snap the non-speaker display immediately on a fresh anchor.
-    if (!isSpeaker) setStoreTime(computeExpected(anchorRef.current));
+    if (!isSpeaker) setStoreTime(hasSpeaker ? computeExpected(anchorRef.current) : anchorRef.current.base);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room.playback_updated_at, room.current_playback_time, room.is_playing]);
+  }, [room.playback_updated_at, room.current_playback_time, room.is_playing, hasSpeaker]);
 
   // Sync tick: advance the display (non-speakers) and drift-correct
   // non-source speakers toward the expected position.
   useEffect(() => {
-    if (!room.is_playing) return;
+    if (!room.is_playing || !hasSpeaker) return;
     const interval = setInterval(() => {
       const expected = computeExpected(anchorRef.current);
       if (!isSpeaker) {
@@ -63,7 +65,7 @@ export function usePlaybackSync({
     }, SYNC_TICK_MS);
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [room.is_playing, isSpeaker]);
+  }, [room.is_playing, isSpeaker, hasSpeaker]);
 
   // Elected source: periodically refresh the anchor from its real player time,
   // correcting for buffering drift during long uninterrupted playback.

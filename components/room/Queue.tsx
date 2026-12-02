@@ -437,7 +437,7 @@ export default function Queue({
                   {/* two lines so versions ("Radio Edit" vs "12\" Mix") stay distinguishable */}
                   <div title={item.title} style={{ fontWeight: 700, fontSize: 13.5, lineHeight: 1.3, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' }}>{item.title}</div>
                   <div className="mono" style={{ fontSize: 11, color: isNow ? 'var(--accent-ink)' : 'var(--ink-dim)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                    {isNow ? '▶ now playing · ' : isPlayed ? 'played · ' : ''}{isSuggested ? 'auto · ' : ''}{item.added_by} · {fmt(item.duration_seconds)}
+                    {isNow ? '▶ now playing · ' : isPlayed ? 'played · ' : ''}{isSuggested ? 'auto · ' : ''}{item.added_by} · {item.duration_seconds > 0 ? fmt(item.duration_seconds) : '—'}
                   </div>
                 </div>
 
