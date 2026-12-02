@@ -45,12 +45,15 @@ function AddSongModal({ onClose, onAdd, discover }: {
     setFailure('');
     try {
       const res = await fetch(`/api/youtube/search?q=${encodeURIComponent(q)}`);
-      if (!res.ok) throw new Error(String(res.status));
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || 'YouTube search isn’t responding right now.');
+      }
       const data = await res.json();
       setResults(data.results || []);
-    } catch {
+    } catch (error) {
       setResults([]);
-      setFailure('YouTube search isn’t responding right now. Paste a YouTube link instead, or try again in a minute.');
+      setFailure(error instanceof Error ? error.message : 'YouTube search isn’t responding right now.');
     }
     finally { setSearching(false); setSearched(true); }
   }, []);
@@ -68,7 +71,7 @@ function AddSongModal({ onClose, onAdd, discover }: {
       setResults(data.results || []);
     } catch {
       setResults([]);
-      setFailure('Couldn’t load that link. Check it’s a public YouTube video and try again.');
+      setFailure('Couldn’t fetch this video’s details. Check the link or try again in a minute.');
     }
     finally { setSearching(false); setSearched(true); }
   }, []);
@@ -149,7 +152,7 @@ function AddSongModal({ onClose, onAdd, discover }: {
                       : <div className="ph" style={{ width: '100%', height: '100%' }} />
                     }
                     <span className="mono" style={{ position: 'absolute', bottom: 3, right: 3, background: 'rgba(14,10,24,.85)', color: '#f7eeda', fontSize: 11, fontWeight: 700, padding: '1px 5px', borderRadius: 4 }}>
-                      {fmt(r.durationSeconds)}
+                      {r.durationSeconds > 0 ? fmt(r.durationSeconds) : '—'}
                     </span>
                   </div>
                   <div style={{ flex: 1, overflow: 'hidden', minWidth: 0 }}>

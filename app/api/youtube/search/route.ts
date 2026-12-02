@@ -2,6 +2,26 @@ import { NextRequest } from 'next/server';
 import { parseISO8601Duration } from '@/lib/youtube';
 import { getYouTubeApiKey, recordApiSuccess, recordApiError } from '@/lib/keys/youtubeKeyRotation';
 
+async function getPublicVideoMetadata(videoId: string) {
+  if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
+  const url = new URL('https://www.youtube.com/oembed');
+  url.searchParams.set('url', `https://www.youtube.com/watch?v=${videoId}`);
+  url.searchParams.set('format', 'json');
+  const response = await fetch(url, { next: { revalidate: 300 } });
+  if (!response.ok) return null;
+  const video = await response.json();
+  if (typeof video.title !== 'string' || typeof video.thumbnail_url !== 'string') return null;
+  return {
+    id: videoId,
+    title: video.title,
+    thumbnail: video.thumbnail_url,
+    channelTitle: video.author_name || 'YouTube',
+    // oEmbed does not include a duration; the YouTube iframe reports it during playback.
+    duration: '',
+    durationSeconds: 0,
+  };
+}
+
 // Server-side only — YOUTUBE_API_KEY is never exposed to browser
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -13,15 +33,15 @@ export async function GET(request: NextRequest) {
     return Response.json({ error: 'Missing search query' }, { status: 400 });
   }
 
-  let apiKey: string;
+  let apiKey: string | null = null;
   try {
     apiKey = getYouTubeApiKey();
-  } catch (error) {
-    return Response.json(
-      { error: 'YouTube API key not configured' },
-      { status: 500 }
-    );
-  }
+  } catch { /* Direct video links can use public oEmbed metadata. */ }
+
+  if (!apiKey && !videoId) return Response.json(
+    { error: 'YouTube search needs an API key. You can still paste a video link.' },
+    { status: 503 }
+  );
 
   const rawReferer = request.headers.get('referer');
   const referer = rawReferer ? new URL(rawReferer).origin : request.nextUrl.origin;
@@ -29,13 +49,22 @@ export async function GET(request: NextRequest) {
   try {
     // Direct fetch by video ID — skip search step
     if (videoId) {
+      if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+        return Response.json({ error: 'Invalid YouTube video ID' }, { status: 400 });
+      }
+      if (!apiKey) {
+        const video = await getPublicVideoMetadata(videoId);
+        return Response.json({ results: video ? [video] : [], nextPageToken: null });
+      }
       const detailsRes = await fetch(
         `https://www.googleapis.com/youtube/v3/videos?part=contentDetails,snippet&id=${encodeURIComponent(videoId)}&key=${apiKey}`,
         { headers: { Referer: referer }, next: { revalidate: 300 } }
       );
       if (!detailsRes.ok) {
         recordApiError(apiKey, detailsRes.status, await detailsRes.text());
-        return Response.json({ error: 'Video fetch failed' }, { status: detailsRes.status });
+        const video = await getPublicVideoMetadata(videoId);
+        if (video) return Response.json({ results: [video], nextPageToken: null });
+        return Response.json({ error: 'Video metadata is unavailable right now.' }, { status: 503 });
       }
       recordApiSuccess(apiKey);
       const detailsData = await detailsRes.json();
@@ -53,6 +82,8 @@ export async function GET(request: NextRequest) {
         nextPageToken: null,
       });
     }
+
+    if (!apiKey) return Response.json({ error: 'YouTube search needs an API key.' }, { status: 503 });
 
     let searchUrl = `https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=15&q=${encodeURIComponent(query!)}&key=${apiKey}`;
     if (pageToken) {
