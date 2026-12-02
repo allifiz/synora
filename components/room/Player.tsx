@@ -66,10 +66,24 @@ export default function Player({
   const choosePlayHere = () => {
     if (otherSpeakers.length > 0 && !confirmSecondSpeaker) { setConfirmSecondSpeaker(true); return; }
     setConfirmSecondSpeaker(false);
+    // No speaker has been supplying real playback time. Restart the clock from
+    // the last saved position instead of seeking past the end of the track.
+    if (noSpeaker && room.is_playing) onSeek(room.current_playback_time || 0);
     onToggleSpeaker();
   };
   const currentTime = usePlaybackTime();
   const effectiveDuration = duration > 0 ? duration : (currentSong?.duration_seconds ?? 0);
+  const canSeekNow = canSeek && effectiveDuration > 0;
+  const playButtonStartsSpeaker = noSpeaker && !isSpeaker;
+
+  const handlePlayButton = () => {
+    if (playButtonStartsSpeaker) {
+      choosePlayHere();
+      if (!room.is_playing) onPlayPause();
+      return;
+    }
+    onPlayPause();
+  };
 
   const handleOverlayClick = () => {
     if (!canPlayPause) return;
@@ -261,11 +275,11 @@ export default function Player({
         {currentSong && (
         <div className="flex items-center gap-2 mb-2">
           <span className="mono" style={{ fontSize: 12, fontWeight: 700, width: 38, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmt(currentTime)}</span>
-          <div style={{ flex: 1, display: 'flex', pointerEvents: canSeek ? 'auto' : 'none', opacity: canSeek ? 1 : 0.5 }}>
+          <div style={{ flex: 1, display: 'flex', pointerEvents: canSeekNow ? 'auto' : 'none', opacity: canSeekNow ? 1 : 0.5 }}>
             <Scrubber value={currentTime} max={effectiveDuration || 1} onChange={handleProgressSeek} height={10}
-              label="Seek" valueText={`${fmt(currentTime)} of ${fmt(effectiveDuration)}`} disabled={!canSeek} step={5} />
+              label="Seek" valueText={effectiveDuration > 0 ? `${fmt(currentTime)} of ${fmt(effectiveDuration)}` : 'Duration available when played here'} disabled={!canSeekNow} step={5} />
           </div>
-          <span className="mono" style={{ fontSize: 12, fontWeight: 700, width: 38, color: 'var(--ink-soft)', fontVariantNumeric: 'tabular-nums' }}>{fmt(effectiveDuration)}</span>
+          <span className="mono" style={{ fontSize: 12, fontWeight: 700, width: 38, color: 'var(--ink-soft)', fontVariantNumeric: 'tabular-nums' }}>{effectiveDuration > 0 ? fmt(effectiveDuration) : '—'}</span>
         </div>
         )}
 
@@ -275,8 +289,8 @@ export default function Player({
           {canPlayPause && (
           <div className="flex items-center gap-2" role="group" aria-label="Playback for everyone">
             <button className="btn pop-sm btn-icon" onClick={onPrev} disabled={!canPlayPause} aria-label="Previous track" aria-keyshortcuts="Shift+P" title="Previous (Shift+P)" style={{ width: 44, height: 44, padding: 0 }}><Icon name="prev" size={17} /></button>
-            <button className="btn btn-accent" onClick={onPlayPause} disabled={!canPlayPause || !currentSong} aria-label={room.is_playing ? 'Pause' : 'Play'} aria-keyshortcuts="Space K" title="Play / pause (Space)" style={{ width: 56, height: 48, padding: 0 }}>
-              <Icon name={room.is_playing ? 'pause' : 'play'} size={20} />
+            <button className="btn btn-accent" onClick={handlePlayButton} disabled={!canPlayPause || !currentSong} aria-label={playButtonStartsSpeaker ? 'Play here' : room.is_playing ? 'Pause' : 'Play'} aria-keyshortcuts="Space K" title={playButtonStartsSpeaker ? 'Play here on this device' : 'Play / pause (Space)'} style={{ width: 56, height: 48, padding: 0 }}>
+              <Icon name={playButtonStartsSpeaker || !room.is_playing ? 'play' : 'pause'} size={20} />
             </button>
             <button className="btn pop-sm btn-icon" onClick={onNext} disabled={!canPlayPause} aria-label="Next track" aria-keyshortcuts="Shift+N" title="Next (Shift+N)" style={{ width: 44, height: 44, padding: 0 }}><Icon name="next" size={17} /></button>
           </div>

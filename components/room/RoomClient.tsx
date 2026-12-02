@@ -426,10 +426,13 @@ export default function RoomClient({ initialRoom, initialQueue }: RoomClientProp
 
   const handleSeek = useCallback((t: number) => {
     setStoreTime(t);
+    const playbackUpdatedAt = new Date().toISOString();
+    anchorRef.current = { base: t, receivedAt: performance.now(), isPlaying: roomRef.current.is_playing };
+    setRoom((prev) => ({ ...prev, current_playback_time: t, playback_updated_at: playbackUpdatedAt }));
     broadcast('seek_request', { time: t });
     supabase.from('rooms').update({
       current_playback_time: t,
-      playback_updated_at: new Date().toISOString(),
+      playback_updated_at: playbackUpdatedAt,
     }).eq('id', initialRoom.id).then(() => {});
   }, [broadcast, initialRoom.id]);
 
